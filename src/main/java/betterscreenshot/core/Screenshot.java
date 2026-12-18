@@ -149,14 +149,17 @@ public class Screenshot {
                     camera.update();
 
                     buffer.begin();
-                    Gl.viewport(0, 0, cw, ch);
-                    Gl.clearColor(0f, 0f, 0f, 0f);
-                    Gl.clear(Gl.colorBufferBit);
-                    scene.draw();
+                    try {
+                        Gl.viewport(0, 0, cw, ch);
+                        Gl.clearColor(0f, 0f, 0f, 0f);
+                        Gl.clear(Gl.colorBufferBit);
+                        scene.draw();
 
-                    scratch.position(0).limit(scratch.capacity());
-                    Gl.readPixels(0, 0, cw, ch, Gl.rgba, Gl.unsignedByte, scratch);
-                    buffer.end();
+                        scratch.position(0).limit(scratch.capacity());
+                        Gl.readPixels(0, 0, cw, ch, Gl.rgba, Gl.unsignedByte, scratch);
+                    } finally {
+                        buffer.end();
+                    }
 
                     blitFlippedRows(scratch, cw, ch, result, px, result.height - py - ch);
                 }
@@ -261,17 +264,20 @@ public class Screenshot {
                     Core.camera.update();
 
                     buffer.begin();
-                    Gl.viewport(0, 0, chunkWidth, chunkHeight);
-                    Gl.clearColor(0f, 0f, 0f, 0f);
-                    Gl.clear(Gl.colorBufferBit);
+                    try {
+                        Gl.viewport(0, 0, chunkWidth, chunkHeight);
+                        Gl.clearColor(0f, 0f, 0f, 0f);
+                        Gl.clear(Gl.colorBufferBit);
 
-                    Draw.proj(Core.camera);
-                    Vars.renderer.draw();
-                    Draw.flush();
+                        Draw.proj(Core.camera);
+                        Vars.renderer.draw();
+                        Draw.flush();
 
-                    scratch.position(0).limit(scratch.capacity());
-                    Gl.readPixels(0, 0, chunkWidth, chunkHeight, Gl.rgba, Gl.unsignedByte, scratch);
-                    buffer.end();
+                        scratch.position(0).limit(scratch.capacity());
+                        Gl.readPixels(0, 0, chunkWidth, chunkHeight, Gl.rgba, Gl.unsignedByte, scratch);
+                    } finally {
+                        buffer.end();
+                    }
 
                     blitFlippedRows(scratch, chunkWidth, chunkHeight, result, pixmapX, estimate.height - pixmapY - chunkHeight);
 

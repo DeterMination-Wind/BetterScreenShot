@@ -198,13 +198,28 @@ jobs:
             echo "No version files changed; skipping release commit."
           fi
 
-      - name: Setup Android SDK
-        if: steps.plan.outputs.should_release == 'true'
-        uses: android-actions/setup-android@v3
-
+      # android-actions/setup-android@v3 fails while the legacy "tools" package is gone;
+      # the runner image already ships the SDK and cmdline-tools, so install the packages
+      # we need straight from ANDROID_SDK_ROOT instead.
       - name: Install Android build-tools
         if: steps.plan.outputs.should_release == 'true'
-        run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          if [ -z "$sdk_root" ]; then
+            echo "No Android SDK found on the runner" >&2
+            exit 1
+          fi
+          sdkmanager="$(command -v sdkmanager || true)"
+          if [ -z "$sdkmanager" ]; then
+            sdkmanager="$(find "$sdk_root/cmdline-tools" -maxdepth 3 -name sdkmanager -type f 2>/dev/null | sort | tail -n1)"
+          fi
+          if [ -z "$sdkmanager" ]; then
+            echo "sdkmanager not found under $sdk_root" >&2
+            exit 1
+          fi
+          yes | "$sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Build and collect artifacts
         if: steps.plan.outputs.should_release == 'true'
